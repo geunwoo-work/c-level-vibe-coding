@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한화생명 보험 상담 챗봇</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #FF6B00;
+    --primary-dark: #E55A00;
+    --primary-light: #FFF3EB;
+    --bg: #F5F6FA;
+    --white: #FFFFFF;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray-800);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    max-height: 900px;
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (min-width: 481px) {
+    .app { border-radius: 24px; height: 92dvh; }
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, #FF8533 100%);
+    color: white;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.04), transparent);
+    pointer-events: none;
+  }
+
+  .header-logo {
+    width: 44px;
+    height: 44px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    backdrop-filter: blur(10px);
+  }
+
+  .header-text h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .header-text p {
+    font-size: 12px;
+    opacity: 0.85;
+    margin-top: 2px;
+    font-weight: 300;
+  }
+
+  .header-status {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    opacity: 0.9;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: #4ADE80;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* Chat Area */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    scroll-behavior: smooth;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-track { background: transparent; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 4px; }
+
+  /* Messages */
+  .message-row {
+    display: flex;
+    gap: 8px;
+    max-width: 88%;
+    animation: msgIn 0.3s ease-out;
+  }
+
+  .message-row.bot { align-self: flex-start; }
+  .message-row.user { align-self: flex-end; flex-direction: row-reverse; }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .bot-avatar {
+    width: 32px;
+    height: 32px;
+    background: var(--primary-light);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .message-bubble {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  .bot .message-bubble {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-top-left-radius: 4px;
+    color: var(--gray-800);
+  }
+
+  .user .message-bubble {
+    background: var(--primary);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message-bubble strong { font-weight: 600; }
+  .message-bubble .highlight { color: var(--primary); font-weight: 600; }
+  .bot .message-bubble .highlight { color: var(--primary-dark); }
+
+  /* Typing indicator */
+  .typing-row {
+    display: flex;
+    gap: 8px;
+    align-self: flex-start;
+    max-width: 88%;
+  }
+
+  .typing-indicator {
+    padding: 14px 20px;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    border-top-left-radius: 4px;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .typing-indicator span {
+    width: 7px;
+    height: 7px;
+    background: var(--gray-400);
+    border-radius: 50%;
+    animation: typingBounce 1.4s infinite;
+  }
+
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* Quick replies */
+  .quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 0 8px 40px;
+    animation: msgIn 0.3s ease-out;
+  }
+
+  .quick-reply {
+    padding: 8px 16px;
+    background: var(--white);
+    border: 1.5px solid var(--primary);
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+
+  .quick-reply:hover {
+    background: var(--primary);
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255,107,0,0.25);
+  }
+
+  .quick-reply:active { transform: scale(0.97); }
+
+  /* Product card */
+  .product-card {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-top: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .product-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(255,107,0,0.1);
+  }
+
+  .product-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .product-card-badge {
+    padding: 3px 10px;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .product-card-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--gray-800);
+  }
+
+  .product-card-desc {
+    font-size: 13px;
+    color: var(--gray-500);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .product-card-info {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .product-card-info-item {
+    font-size: 12px;
+    color: var(--gray-600);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .product-card-info-item .label { color: var(--gray-400); }
+
+  /* Detail panel */
+  .detail-section {
+    background: var(--gray-50);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 8px;
+  }
+
+  .detail-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+  .detail-row .key { color: var(--gray-500); }
+  .detail-row .val { color: var(--gray-800); font-weight: 500; text-align: right; max-width: 60%; }
+
+  /* Comparison table */
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  .comparison-table th {
+    background: var(--primary);
+    color: white;
+    padding: 8px 10px;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .comparison-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--gray-200);
+    color: var(--gray-700);
+  }
+
+  .comparison-table tr:nth-child(even) td { background: var(--gray-50); }
+
+  /* Premium table */
+  .premium-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  .premium-table th {
+    background: var(--gray-100);
+    padding: 8px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--gray-600);
+    border-bottom: 2px solid var(--gray-300);
+  }
+
+  .premium-table td {
+    padding: 7px 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-700);
+  }
+
+  .premium-table td:first-child { font-weight: 500; }
+
+  /* Scenario card */
+  .scenario-card {
+    background: linear-gradient(135deg, var(--primary-light), #FFF9F5);
+    border: 1px solid #FFD4B0;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-top: 8px;
+  }
+
+  .scenario-persona {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gray-800);
+    margin-bottom: 4px;
+  }
+
+  .scenario-bg {
+    font-size: 13px;
+    color: var(--gray-600);
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  .scenario-concern {
+    font-size: 13px;
+    color: var(--primary-dark);
+    font-weight: 500;
+    padding: 8px 12px;
+    background: rgba(255,107,0,0.08);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  .scenario-product {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255,107,0,0.1);
+  }
+
+  .scenario-product:last-child { border-bottom: none; }
+  .scenario-product .sp-name { font-weight: 500; color: var(--gray-700); }
+  .scenario-product .sp-price { color: var(--primary-dark); font-weight: 600; }
+
+  .scenario-total {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 2px solid rgba(255,107,0,0.2);
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .scenario-summary {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--gray-600);
+    line-height: 1.55;
+    padding: 10px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 8px;
+  }
+
+  /* Input area */
+  .input-area {
+    padding: 12px 16px;
+    background: var(--white);
+    border-top: 1px solid var(--gray-200);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .input-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  .input-wrapper textarea {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 24px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    max-height: 100px;
+    line-height: 1.5;
+    background: var(--gray-50);
+    overflow-y: auto;
+    rows: 1;
+  }
+
+  .input-wrapper textarea:focus {
+    border-color: var(--primary);
+    background: var(--white);
+  }
+
+  .input-wrapper textarea::placeholder { color: var(--gray-400); }
+
+  .send-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover { background: var(--primary-dark); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+
+  .send-btn:disabled {
+    background: var(--gray-300);
+    cursor: default;
+    transform: none;
+  }
+
+  .send-btn svg { width: 20px; height: 20px; }
+
+  /* Date separator */
+  .date-sep {
+    text-align: center;
+    font-size: 11px;
+    color: var(--gray-400);
+    padding: 8px 0;
+  }
+
+  /* List items in bubble */
+  .msg-list {
+    margin: 8px 0 4px;
+    padding-left: 4px;
+    list-style: none;
+  }
+
+  .msg-list li {
+    padding: 3px 0;
+    position: relative;
+    padding-left: 14px;
+  }
+
+  .msg-list li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--primary);
+    font-weight: bold;
+  }
+
+  /* Caution style */
+  .caution-box {
+    background: #FFF8E1;
+    border: 1px solid #FFE082;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #8D6E00;
+    line-height: 1.5;
+  }
+
+  /* Footer disclaimer */
+  .disclaimer {
+    text-align: center;
+    font-size: 10px;
+    color: var(--gray-400);
+    padding: 6px 16px 10px;
+    background: var(--white);
+    flex-shrink: 0;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-logo">🛡️</div>
+    <div class="header-text">
+      <h1>한화생명 보험 상담</h1>
+      <p>AI 상담사가 맞춤 보험을 추천해드려요</p>
+    </div>
+    <div class="header-status">
+      <div class="status-dot"></div>
+      상담 가능
+    </div>
+  </div>
+
+  <div class="chat-area" id="chatArea"></div>
+
+  <div class="input-area">
+    <div class="input-wrapper">
+      <textarea id="userInput" rows="1" placeholder="궁금한 점을 물어보세요..."
+        onkeydown="handleKeydown(event)" oninput="autoResize(this)"></textarea>
+    </div>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+
+  <div class="disclaimer">
+    ※ 본 상담은 참고용이며, 실제 보험 가입은 정식 상담을 통해 진행해주세요.<br>
+    보험료와 보장금액은 공시 예시 기준이며, 실제 가입 시 달라질 수 있습니다.
+  </div>
+</div>
+
+<script>
+// ── Session ──
+const SESSION_ID = 'sess_' + Math.random().toString(36).slice(2);
+let isWaiting = false;
+
+// ── Helpers ──
+const $ = id => document.getElementById(id);
+const chatArea = () => $('chatArea');
+
+function scrollToBottom() {
+  const el = chatArea();
+  requestAnimationFrame(() => el.scrollTop = el.scrollHeight);
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  $('sendBtn').disabled = !el.value.trim();
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ── Render helpers ──
+function addDateSep() {
+  const d = new Date();
+  const el = document.createElement('div');
+  el.className = 'date-sep';
+  el.textContent = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+  chatArea().appendChild(el);
+}
+
+function addMessage(content, type = 'bot', isHTML = false) {
+  const row = document.createElement('div');
+  row.className = `message-row ${type}`;
+
+  let html = '';
+  if (type === 'bot') {
+    html += '<div class="bot-avatar">🛡️</div>';
+  }
+  html += `<div class="message-bubble">${isHTML ? content : escapeHtml(content)}</div>`;
+  row.innerHTML = html;
+  chatArea().appendChild(row);
+  scrollToBottom();
+  return row;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showTyping() {
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = 'typingIndicator';
+  row.innerHTML = `<div class="bot-avatar">🛡️</div>
+    <div class="typing-indicator"><span></span><span></span><span></span></div>`;
+  chatArea().appendChild(row);
+  scrollToBottom();
+}
+
+function hideTyping() {
+  const el = $('typingIndicator');
+  if (el) el.remove();
+}
+
+function addQuickReplies(replies) {
+  const div = document.createElement('div');
+  div.className = 'quick-replies';
+  replies.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-reply';
+    btn.textContent = r.label;
+    btn.onclick = () => {
+      // Remove all quick reply containers
+      document.querySelectorAll('.quick-replies').forEach(el => el.remove());
+      handleQuickReply(r.value || r.label);
+    };
+    div.appendChild(btn);
+  });
+  chatArea().appendChild(div);
+  scrollToBottom();
+}
+
+// ── Bot response logic ──
+function sendMessage() {
+  const input = $('userInput');
+  const text = input.value.trim();
+  if (!text || isWaiting) return;
+
+  addMessage(text, 'user');
+  input.value = '';
+  autoResize(input);
+  $('sendBtn').disabled = true;
+  isWaiting = true;
+
+  document.querySelectorAll('.quick-replies').forEach(el => el.remove());
+
+  showTyping();
+  callClaudeAPI(text);
+}
+
+async function callClaudeAPI(text) {
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, sessionId: SESSION_ID })
+    });
+    hideTyping();
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    addMessage(data.reply, 'bot', true);
+  } catch (e) {
+    hideTyping();
+    addMessage('죄송합니다, 일시적인 오류가 발생했습니다. 다시 시도해주세요.', 'bot');
+  } finally {
+    isWaiting = false;
+  }
+}
+
+// ── Quick reply handler ──
+function handleQuickReply(text) {
+  addMessage(text, 'user');
+  document.querySelectorAll('.quick-replies').forEach(el => el.remove());
+  showTyping();
+  callClaudeAPI(text);
+}
+
+// ── Init ──
+function init() {
+  addDateSep();
+  addMessage(
+    `안녕하세요! <strong>한화생명 AI 상담사</strong>입니다. 😊<br><br>
+    보험에 대해 궁금한 점이 있으시면 편하게 물어보세요.<br>
+    자연어로 대화하듯 질문하시면 됩니다!`, 'bot', true);
+
+  addQuickReplies([
+    { label: '📦 전체 상품 소개해줘', value: '한화생명 다이렉트 보험상품 전체를 간략히 소개해줘' },
+    { label: '💡 맞춤 추천', value: '내 상황에 맞는 보험을 추천해줘' },
+    { label: '📊 암보험 vs 건강보험', value: '암보험과 건강보험(암뇌심) 차이를 비교해줘' },
+    { label: '❓ 비갱신형이 뭐야?', value: '비갱신형과 갱신형의 차이가 뭔가요?' }
+  ]);
+}
+
+init();
+</script>
+
+</body>
+</html>
